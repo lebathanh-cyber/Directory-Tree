@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TalkBridge - Giao Tiếp 2 Chiều</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- NỬA TRÊN: NGƯỜI NƯỚC NGOÀI -->
+    <section class="panel foreign-panel" id="foreignPanel">
+      <div class="controls-bar">
+        <button id="flipBtn" class="icon-btn" title="Xoay 180° cho người đối diện">🔄 Xoay mặt</button>
+        <select id="targetLang">
+          <option value="en-US">🇬🇧 English (Anh)</option>
+          <option value="ja-JP">🇯🇵 日本語 (Nhật)</option>
+          <option value="ko-KR">🇰🇷 한국어 (Hàn)</option>
+          <option value="zh-CN">🇨🇳 中文 (Trung)</option>
+          <option value="fr-FR">🇫🇷 Français (Pháp)</option>
+          <option value="th-TH">🇹🇭 ไทย (Thái)</option>
+        </select>
+      </div>
+
+      <div class="text-display" id="foreignOutput">
+        Tap the mic below to speak...
+      </div>
+
+      <div class="action-row">
+        <button id="foreignMicBtn" class="mic-btn foreign-mic">
+          <span class="mic-icon">🎤</span>
+          <span class="mic-text">Speak</span>
+        </button>
+        <button id="replayForeignBtn" class="icon-btn replay-btn" title="Nghe lại">🔊</button>
+      </div>
+    </section>
+
+    <!-- THANH TRẠNG THÁI Ở GIỮA -->
+    <div class="status-bar" id="statusBar">
+      Sẵn sàng giao tiếp
+    </div>
+
+    <!-- NỬA DƯỚI: NGƯỜI VIỆT NAM -->
+    <section class="panel vi-panel">
+      <div class="action-row">
+        <button id="viMicBtn" class="mic-btn vi-mic">
+          <span class="mic-icon">🎤</span>
+          <span class="mic-text">Nói tiếng Việt</span>
+        </button>
+        <button id="replayViBtn" class="icon-btn replay-btn" title="Nghe lại">🔊</button>
+      </div>
+
+      <div class="text-display" id="viOutput">
+        Chạm nút mic để bắt đầu nói...
+      </div>
+
+      <div class="quick-phrases">
+        <button class="chip" data-text="Xin chào, tôi là người Việt Nam">Xin chào</button>
+        <button class="chip" data-text="Cái này giá bao nhiêu tiền?">Giá bao nhiêu?</button>
+        <button class="chip" data-text="Nhà vệ sinh ở đâu?">Nhà vệ sinh?</button>
+        <button class="chip" data-text="Cảm ơn bạn rất nhiều">Cảm ơn</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
