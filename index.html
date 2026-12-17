@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0066ff" />
   <title>TalkBridge - Giao Tiếp 2 Chiều</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -13,12 +15,22 @@
       <div class="controls-bar">
         <button id="flipBtn" class="icon-btn" title="Xoay 180° cho người đối diện">🔄 Xoay mặt</button>
         <select id="targetLang">
-          <option value="en-US">🇬🇧 English (Anh)</option>
-          <option value="ja-JP">🇯🇵 日本語 (Nhật)</option>
-          <option value="ko-KR">🇰🇷 한국어 (Hàn)</option>
-          <option value="zh-CN">🇨🇳 中文 (Trung)</option>
-          <option value="fr-FR">🇫🇷 Français (Pháp)</option>
-          <option value="th-TH">🇹🇭 ไทย (Thái)</option>
+          <option value="en-US">EN - English (Anh / Mỹ)</option>
+          <option value="ja-JP">JP - 日本語 (Nhật Bản)</option>
+          <option value="ko-KR">KR - 한국어 (Hàn Quốc)</option>
+          <option value="zh-CN">CN - 中文 (Trung Quốc - Giản thể)</option>
+          <option value="zh-TW">TW - 繁體中文 (Đài Loan - Phồn thể)</option>
+          <option value="th-TH">TH - ไทย (Thái Lan)</option>
+          <option value="fr-FR">FR - Français (Pháp)</option>
+          <option value="de-DE">DE - Deutsch (Đức)</option>
+          <option value="es-ES">ES - Español (Tây Ban Nha)</option>
+          <option value="it-IT">IT - Italiano (Ý)</option>
+          <option value="pt-BR">PT - Português (Bồ Đào Nha / Brazil)</option>
+          <option value="ru-RU">RU - Русский (Nga)</option>
+          <option value="id-ID">ID - Bahasa Indonesia</option>
+          <option value="ms-MY">MY - Bahasa Melayu (Malaysia)</option>
+          <option value="ar-SA">AR - العربية (Ả Rập)</option>
+          <option value="hi-IN">IN - हिन्दी (Ấn Độ)</option>
         </select>
       </div>
 
@@ -55,10 +67,12 @@
       </div>
 
       <div class="quick-phrases">
-        <button class="chip" data-text="Xin chào, tôi là người Việt Nam">Xin chào</button>
-        <button class="chip" data-text="Cái này giá bao nhiêu tiền?">Giá bao nhiêu?</button>
-        <button class="chip" data-text="Nhà vệ sinh ở đâu?">Nhà vệ sinh?</button>
-        <button class="chip" data-text="Cảm ơn bạn rất nhiều">Cảm ơn</button>
+        <button class="chip" data-key="hello">Xin chào</button>
+        <button class="chip" data-key="price">Giá bao nhiêu?</button>
+        <button class="chip" data-key="toilet">Nhà vệ sinh?</button>
+        <button class="chip" data-key="thanks">Cảm ơn</button>
+        <button class="chip" data-key="help">Giúp tôi với</button>
+        <button class="chip" data-key="bill">Tính tiền</button>
       </div>
     </section>
   </div>
