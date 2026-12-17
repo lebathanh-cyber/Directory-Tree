@@ -13,7 +13,7 @@
     <!-- NỬA TRÊN: NGƯỜI NƯỚC NGOÀI -->
     <section class="panel foreign-panel" id="foreignPanel">
       <div class="controls-bar">
-        <button id="flipBtn" class="icon-btn" title="Xoay 180° cho người đối diện">🔄 Xoay mặt</button>
+        <button id="flipBtn" type="button" class="icon-btn" title="Xoay 180° cho người đối diện">🔄 Xoay mặt</button>
         <select id="targetLang">
           <option value="en-US">EN - English (Anh / Mỹ)</option>
           <option value="ja-JP">JP - 日本語 (Nhật Bản)</option>
@@ -35,44 +35,44 @@
       </div>
 
       <div class="text-display" id="foreignOutput">
-        Tap the mic below to speak...
+        Hold mic to speak...
       </div>
 
       <div class="action-row">
-        <button id="foreignMicBtn" class="mic-btn foreign-mic">
-          <span class="mic-icon">🎤</span>
-          <span class="mic-text">Speak</span>
+        <button id="foreignMicBtn" type="button" class="mic-btn foreign-mic" aria-label="Hold to speak">
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+          <span class="mic-hint">Giữ để nói</span>
         </button>
-        <button id="replayForeignBtn" class="icon-btn replay-btn" title="Nghe lại">🔊</button>
+        <button id="replayForeignBtn" type="button" class="icon-btn replay-btn" title="Phát ra loa cho người đối diện" aria-label="Phát ra loa">🔊</button>
       </div>
     </section>
 
     <!-- THANH TRẠNG THÁI Ở GIỮA -->
     <div class="status-bar" id="statusBar">
-      Sẵn sàng giao tiếp
+      Giữ nút micro để nói, thả tay để dịch
     </div>
 
     <!-- NỬA DƯỚI: NGƯỜI VIỆT NAM -->
     <section class="panel vi-panel">
       <div class="action-row">
-        <button id="viMicBtn" class="mic-btn vi-mic">
-          <span class="mic-icon">🎤</span>
-          <span class="mic-text">Nói tiếng Việt</span>
+        <button id="viMicBtn" type="button" class="mic-btn vi-mic" aria-label="Giữ để nói tiếng Việt">
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+          <span class="mic-hint">Giữ để nói</span>
         </button>
-        <button id="replayViBtn" class="icon-btn replay-btn" title="Nghe lại">🔊</button>
+        <button id="replayViBtn" type="button" class="icon-btn replay-btn" title="Phát lại tiếng Việt" aria-label="Phát lại tiếng Việt">🔊</button>
       </div>
 
       <div class="text-display" id="viOutput">
-        Chạm nút mic để bắt đầu nói...
+        Nhấn giữ nút micro để nói tiếng Việt...
       </div>
 
       <div class="quick-phrases">
-        <button class="chip" data-key="hello">Xin chào</button>
-        <button class="chip" data-key="price">Giá bao nhiêu?</button>
-        <button class="chip" data-key="toilet">Nhà vệ sinh?</button>
-        <button class="chip" data-key="thanks">Cảm ơn</button>
-        <button class="chip" data-key="help">Giúp tôi với</button>
-        <button class="chip" data-key="bill">Tính tiền</button>
+        <button type="button" class="chip" data-key="hello">Xin chào</button>
+        <button type="button" class="chip" data-key="price">Giá bao nhiêu?</button>
+        <button type="button" class="chip" data-key="toilet">Nhà vệ sinh?</button>
+        <button type="button" class="chip" data-key="thanks">Cảm ơn</button>
+        <button type="button" class="chip" data-key="help">Giúp tôi với</button>
+        <button type="button" class="chip" data-key="bill">Tính tiền</button>
       </div>
     </section>
   </div>
