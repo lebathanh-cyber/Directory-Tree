@@ -19,7 +19,11 @@ let activeRecognition = null;
 let activeMode = null;
 let isHolding = false;
 let latestTranscript = '';
-let speechTimer = null;
+let hasProcessedCurrentHold = false;
+let releaseFallbackTimer = null;
+
+const audioPlayer = new Audio();
+audioPlayer.preload = 'none';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -155,7 +159,6 @@ flipBtn.addEventListener('click', () => {
   foreignPanel.classList.toggle('flipped');
 });
 
-// Làm nóng danh sách voices để tránh lỗi không phát tiếng lần đầu
 if ('speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
   window.speechSynthesis.onvoiceschanged = () => {
@@ -163,19 +166,17 @@ if ('speechSynthesis' in window) {
   };
 }
 
-function pickBestVoice(langCode) {
+function pickVoice(langCode) {
   if (!('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices || voices.length === 0) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (voices.length === 0) return null;
 
-  const exactLower = langCode.toLowerCase();
-  const baseLang = langCode.split('-')[0].toLowerCase();
+  const exact = langCode.toLowerCase();
+  const base = langCode.split('-')[0].toLowerCase();
 
   return (
-    voices.find(v => v.lang.toLowerCase() === exactLower && v.localService) ||
-    voices.find(v => v.lang.toLowerCase() === exactLower) ||
-    voices.find(v => v.lang.toLowerCase().startsWith(baseLang) && v.localService) ||
-    voices.find(v => v.lang.toLowerCase().startsWith(baseLang)) ||
+    voices.find(v => v.lang.toLowerCase() === exact) ||
+    voices.find(v => v.lang.toLowerCase().startsWith(base)) ||
     null
   );
 }
@@ -185,7 +186,48 @@ function setReplayActive(btn, active) {
   replayForeignBtn.classList.toggle('speaking', btn === replayForeignBtn && active);
 }
 
-// Hàm phát loa ổn định (khắc phục lỗi cancel + async voices)
+function stopAllAudio() {
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  try {
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+  } catch (_) {}
+}
+
+// Dự phòng phát âm thanh qua Web Audio / TTS URL khi speechSynthesis kẹt hoặc thiếu voice
+function playFallbackAudio(text, langCode, indicatorBtn) {
+  if (!navigator.onLine) {
+    setReplayActive(indicatorBtn, false);
+    statusBar.textContent = '🟠 Máy thiếu giọng đọc offline & đang mất mạng';
+    return;
+  }
+
+  const shortLang = langCode.split('-')[0];
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(shortLang)}&q=${encodeURIComponent(text)}`;
+
+  audioPlayer.src = url;
+  audioPlayer.onplay = () => {
+    setReplayActive(indicatorBtn, true);
+    statusBar.textContent = `🔊 Đang phát (${shortLang})...`;
+  };
+  audioPlayer.onended = () => {
+    setReplayActive(indicatorBtn, false);
+    updateNetworkStatus();
+  };
+  audioPlayer.onerror = () => {
+    setReplayActive(indicatorBtn, false);
+    statusBar.textContent = '⚠️ Thiết bị không hỗ trợ phát âm thanh cho ngôn ngữ này';
+  };
+
+  audioPlayer.play().catch(() => {
+    setReplayActive(indicatorBtn, false);
+    statusBar.textContent = '⚠️ Không thể phát âm thanh trên trình duyệt này';
+  });
+}
+
+// Hàm phát loa chính: ưu tiên speechSynthesis, có cơ chế chống kẹt và tự động fallback
 function speakText(text, langCode, indicatorBtn = null) {
   const cleanSpeak = (text || '').trim();
   if (!cleanSpeak || cleanSpeak.startsWith('[')) {
@@ -193,54 +235,62 @@ function speakText(text, langCode, indicatorBtn = null) {
     return;
   }
 
+  stopAllAudio();
+
   if (!('speechSynthesis' in window)) {
-    statusBar.textContent = 'Trình duyệt không hỗ trợ đọc thành tiếng';
+    playFallbackAudio(cleanSpeak, langCode, indicatorBtn);
     return;
   }
 
-  clearTimeout(speechTimer);
+  const voice = pickVoice(langCode);
+  // Nếu máy hoàn toàn không có giọng cho ngôn ngữ này thì chuyển thẳng sang fallback audio
+  if (!voice) {
+    playFallbackAudio(cleanSpeak, langCode, indicatorBtn);
+    return;
+  }
+
+  let started = false;
+  const utterance = new SpeechSynthesisUtterance(cleanSpeak);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  utterance.rate = 0.95;
+  utterance.volume = 1;
+
+  // Nếu sau 600ms mà speechSynthesis bị kẹt không chịu start thì dùng fallback
+  const hangGuard = setTimeout(() => {
+    if (!started) {
+      playFallbackAudio(cleanSpeak, langCode, indicatorBtn);
+    }
+  }, 600);
+
+  utterance.onstart = () => {
+    started = true;
+    clearTimeout(hangGuard);
+    setReplayActive(indicatorBtn, true);
+    statusBar.textContent = `🔊 Đang phát (${utterance.lang})...`;
+  };
+
+  utterance.onend = () => {
+    clearTimeout(hangGuard);
+    setReplayActive(indicatorBtn, false);
+    updateNetworkStatus();
+  };
+
+  utterance.onerror = (e) => {
+    clearTimeout(hangGuard);
+    setReplayActive(indicatorBtn, false);
+    if (e.error !== 'interrupted' && e.error !== 'canceled') {
+      playFallbackAudio(cleanSpeak, langCode, indicatorBtn);
+    }
+  };
+
   try {
-    window.speechSynthesis.cancel();
-  } catch (_) {}
-
-  // Chờ 60ms sau cancel để Chrome/Safari/Android không nuốt câu nói
-  speechTimer = setTimeout(() => {
-    const utterance = new SpeechSynthesisUtterance(cleanSpeak);
-    utterance.lang = langCode;
-    utterance.rate = 0.95;
-    utterance.volume = 1;
-
-    const voice = pickBestVoice(langCode);
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-    }
-
-    utterance.onstart = () => {
-      setReplayActive(indicatorBtn, true);
-      statusBar.textContent = `🔊 Đang phát (${utterance.lang})...`;
-    };
-
-    utterance.onend = () => {
-      setReplayActive(indicatorBtn, false);
-      updateNetworkStatus();
-    };
-
-    utterance.onerror = (e) => {
-      setReplayActive(indicatorBtn, false);
-      if (e.error !== 'interrupted') {
-        statusBar.textContent = `⚠️ Không phát được âm thanh (${e.error || 'thử bấm lại 🔊'})`;
-      }
-    };
-
-    try {
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-    } catch (err) {
-      setReplayActive(indicatorBtn, false);
-      statusBar.textContent = '⚠️ Lỗi phát loa trên thiết bị này';
-    }
-  }, 60);
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(utterance);
+  } catch (_) {
+    clearTimeout(hangGuard);
+    playFallbackAudio(cleanSpeak, langCode, indicatorBtn);
+  }
 }
 
 function getCacheKey(text, from, to) {
@@ -279,15 +329,19 @@ async function translateText(text, sourceLang, targetLang) {
       return translated;
     }
     return text;
-  } catch (err) {
+  } catch (_) {
     return '[Lỗi mạng yếu - thử lại sau]';
   }
 }
 
 async function processSpokenResult(mode, rawTranscript) {
+  if (hasProcessedCurrentHold) return;
+  hasProcessedCurrentHold = true;
+  clearTimeout(releaseFallbackTimer);
+
   const cleaned = cleanInputText(rawTranscript);
   if (!cleaned) {
-    statusBar.textContent = 'Chưa nghe rõ lời nói — hãy nhấn giữ lại';
+    statusBar.textContent = 'Chưa nghe rõ lời nói — hãy nhấn giữ nút micro và nói';
     return;
   }
 
@@ -295,7 +349,7 @@ async function processSpokenResult(mode, rawTranscript) {
   const sourceLang = isViToForeign ? 'vi-VN' : targetLangSelect.value;
   const destLang = isViToForeign ? targetLangSelect.value : 'vi-VN';
 
-  statusBar.textContent = 'Đang dịch...';
+  statusBar.textContent = 'Đang dịch sang đầu bên kia...';
 
   if (isViToForeign) {
     lastViText = cleaned;
@@ -314,7 +368,6 @@ async function processSpokenResult(mode, rawTranscript) {
   }
 }
 
-// Bắt đầu ghi âm khi NHẤN GIỮ nút micro
 function holdMicStart(mode, btn) {
   if (!SpeechRecognition) {
     alert('Trình duyệt chưa hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Safari.');
@@ -326,12 +379,11 @@ function holdMicStart(mode, btn) {
   }
   if (isHolding) return;
 
-  // Dừng loa nếu đang đọc
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-  }
+  stopAllAudio();
+  clearTimeout(releaseFallbackTimer);
 
   isHolding = true;
+  hasProcessedCurrentHold = false;
   activeMode = mode;
   latestTranscript = '';
   btn.classList.add('holding');
@@ -355,10 +407,12 @@ function holdMicStart(mode, btn) {
       combined += event.results[i][0].transcript + ' ';
     }
     latestTranscript = combined.trim();
-    if (mode === 'vi') {
-      viOutput.textContent = latestTranscript || 'Đang nghe...';
-    } else {
-      foreignOutput.textContent = latestTranscript || 'Listening...';
+    if (latestTranscript) {
+      if (mode === 'vi') {
+        viOutput.textContent = latestTranscript;
+      } else {
+        foreignOutput.textContent = latestTranscript;
+      }
     }
   };
 
@@ -369,15 +423,13 @@ function holdMicStart(mode, btn) {
   };
 
   recognition.onend = () => {
-    const transcriptToProcess = latestTranscript;
-    const modeToProcess = activeMode;
+    const transcriptSnap = latestTranscript;
+    const modeSnap = activeMode;
     activeRecognition = null;
-    activeMode = null;
 
-    if (!isHolding && transcriptToProcess) {
-      processSpokenResult(modeToProcess, transcriptToProcess);
-    } else if (!isHolding) {
-      updateNetworkStatus();
+    if (!isHolding && !hasProcessedCurrentHold) {
+      activeMode = null;
+      processSpokenResult(modeSnap, transcriptSnap);
     }
   };
 
@@ -390,23 +442,29 @@ function holdMicStart(mode, btn) {
   }
 }
 
-// Kết thúc ghi âm và dịch khi THẢ TAY khỏi nút micro
 function holdMicRelease(btn) {
   if (!isHolding) return;
   isHolding = false;
   btn.classList.remove('holding');
-  statusBar.textContent = 'Đã thả tay — Đang chốt câu...';
+  statusBar.textContent = 'Đã thả tay — Đang chốt câu và dịch...';
+
+  const modeSnap = activeMode;
+  const transcriptSnap = latestTranscript;
 
   if (activeRecognition) {
     try {
       activeRecognition.stop();
     } catch (_) {}
-  } else if (latestTranscript && activeMode) {
-    const t = latestTranscript;
-    const m = activeMode;
-    activeMode = null;
-    processSpokenResult(m, t);
   }
+
+  // Dự phòng: nếu trình duyệt không gọi onend kịp sau khi thả tay thì tự xử lý sau 350ms
+  releaseFallbackTimer = setTimeout(() => {
+    if (!hasProcessedCurrentHold && modeSnap) {
+      const finalText = latestTranscript || transcriptSnap;
+      activeMode = null;
+      processSpokenResult(modeSnap, finalText);
+    }
+  }, 350);
 }
 
 function bindHoldMic(btn, mode) {
@@ -432,7 +490,6 @@ function bindHoldMic(btn, mode) {
 bindHoldMic(viMicBtn, 'vi');
 bindHoldMic(foreignMicBtn, 'foreign');
 
-// Nút loa: luôn đọc lại nội dung tương ứng của từng đầu
 replayViBtn.addEventListener('click', () => {
   const textToSpeak = lastViText || viOutput.textContent;
   speakText(textToSpeak, 'vi-VN', replayViBtn);
@@ -443,7 +500,6 @@ replayForeignBtn.addEventListener('click', () => {
   speakText(textToSpeak, targetLangSelect.value, replayForeignBtn);
 });
 
-// Câu nhanh Offline
 document.querySelectorAll('.chip').forEach((chip) => {
   chip.addEventListener('click', () => {
     const key = chip.dataset.key;
